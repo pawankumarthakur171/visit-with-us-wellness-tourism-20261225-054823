@@ -1,0 +1,175 @@
+{
+  "model": "xgboost",
+  "training_device": "cpu",
+  "inference_device": "cpu",
+  "training_fingerprint": "3799f761f1999419f418c6eac977c8ee47ad0c0dfd91c36b3dd34ad8e26531a5",
+  "reuse_status": "reused",
+  "validation_only": true,
+  "threshold": 0.13,
+  "parameters": {
+    "model__learning_rate": 0.1,
+    "model__max_depth": 5,
+    "model__n_estimators": 220
+  },
+  "features": [
+    "Age",
+    "CityTier",
+    "NumberOfPersonVisiting",
+    "PreferredPropertyStar",
+    "NumberOfTrips",
+    "Passport",
+    "OwnCar",
+    "NumberOfChildrenVisiting",
+    "MonthlyIncome",
+    "Occupation",
+    "MaritalStatus",
+    "Designation"
+  ],
+  "schema": {
+    "Age": {
+      "kind": "numeric",
+      "default": 36.0,
+      "min": 18.0,
+      "max": 100.0,
+      "integer": false
+    },
+    "CityTier": {
+      "kind": "numeric",
+      "default": 1.0,
+      "min": 1.0,
+      "max": 3.0,
+      "integer": true
+    },
+    "NumberOfPersonVisiting": {
+      "kind": "numeric",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 20.0,
+      "integer": true
+    },
+    "PreferredPropertyStar": {
+      "kind": "numeric",
+      "default": 3.0,
+      "min": 1.0,
+      "max": 5.0,
+      "integer": true
+    },
+    "NumberOfTrips": {
+      "kind": "numeric",
+      "default": 3.0,
+      "min": 0.0,
+      "max": 365.0,
+      "integer": true
+    },
+    "Passport": {
+      "kind": "numeric",
+      "default": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "integer": true
+    },
+    "OwnCar": {
+      "kind": "numeric",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 1.0,
+      "integer": true
+    },
+    "NumberOfChildrenVisiting": {
+      "kind": "numeric",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 20.0,
+      "integer": true
+    },
+    "MonthlyIncome": {
+      "kind": "numeric",
+      "default": 22295.0,
+      "min": 0.0,
+      "max": 100000000.0,
+      "integer": false
+    },
+    "Occupation": {
+      "kind": "category",
+      "options": [
+        "Free Lancer",
+        "Large Business",
+        "Salaried",
+        "Small Business"
+      ],
+      "default": "Salaried"
+    },
+    "MaritalStatus": {
+      "kind": "category",
+      "options": [
+        "Divorced",
+        "Married",
+        "Single",
+        "Unmarried"
+      ],
+      "default": "Married"
+    },
+    "Designation": {
+      "kind": "category",
+      "options": [
+        "AVP",
+        "Executive",
+        "Manager",
+        "Senior Manager",
+        "VP"
+      ],
+      "default": "Executive"
+    }
+  },
+  "test_metrics": {
+    "average_precision": 0.6661297143584352,
+    "roc_auc": 0.8500183870328988,
+    "accuracy": 0.761501210653753,
+    "balanced_accuracy": 0.7661027976577749,
+    "precision": 0.43309859154929575,
+    "recall": 0.7735849056603774,
+    "f1": 0.5553047404063205,
+    "f2": 0.6684782608695652,
+    "mcc": 0.44175563902509374,
+    "brier": 0.10197771373220836,
+    "log_loss": 0.3441802215239658
+  },
+  "default_threshold_metrics": {
+    "average_precision": 0.6661297143584352,
+    "roc_auc": 0.8500183870328988,
+    "accuracy": 0.8656174334140436,
+    "balanced_accuracy": 0.7371644366495997,
+    "precision": 0.7,
+    "recall": 0.5283018867924528,
+    "f1": 0.6021505376344086,
+    "f2": 0.5555555555555556,
+    "mcc": 0.5306987532447217,
+    "brier": 0.10197771373220836,
+    "log_loss": 0.3441802215239658
+  },
+  "baseline_metrics": {
+    "average_precision": 0.19249394673123488,
+    "roc_auc": 0.5,
+    "accuracy": 0.19249394673123488,
+    "balanced_accuracy": 0.5,
+    "precision": 0.19249394673123488,
+    "recall": 1.0,
+    "f1": 0.32284263959390863,
+    "f2": 0.5437756497948016,
+    "mcc": 0.0,
+    "brier": 0.15544034009233995,
+    "log_loss": 0.48982007780181075
+  },
+  "validation_f2": 0.6832971800433839,
+  "top20_lift": 3.2114351057747283,
+  "test_prevalence": 0.19249394673123488,
+  "gate_passed": true,
+  "run_id": "a5538fcb5e744065851f63e8a3c895d9",
+  "dataset_sha256": "3f891d5fbaa3a38a4e74d4cc08be7ce6261f9c193c71535508deec9617dca4da",
+  "training_commit": "colab-local",
+  "warning": "Historical package propensity, not proven wellness-specific or causal uplift.",
+  "model_sha256": "2d7b345e65b46b95e87cb92c2e752d2e903f661fe87b978487f990a563860189",
+  "original_training_fingerprint": "3799f761f1999419f418c6eac977c8ee47ad0c0dfd91c36b3dd34ad8e26531a5",
+  "original_training_commit": "colab-local",
+  "original_training_run_id": "485274e0f4904e7099577035b15b55a4"
+}

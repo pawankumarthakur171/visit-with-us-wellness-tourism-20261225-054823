@@ -1,0 +1,31 @@
+{
+  "gpu_visible": false,
+  "gpu_description": "",
+  "xgboost": "cpu",
+  "catboost": "unavailable",
+  "autoencoder": "cpu",
+  "notes": [
+    "catboost: ModuleNotFoundError: No module named 'catboost'"
+  ],
+  "cpu_parallel_workers": 2,
+  "actual_candidate_devices": {
+    "dummy": "cpu",
+    "logistic_l2": "cpu",
+    "logistic_transformed": "cpu",
+    "logistic_spline": "cpu",
+    "autoencoder": "cpu",
+    "logistic_l1": "cpu",
+    "selected_features": "cpu",
+    "pca_logistic": "cpu",
+    "factor_analysis": "cpu",
+    "truncated_svd": "cpu",
+    "supervised_lda": "cpu",
+    "nonlinear_nystroem": "cpu",
+    "decision_tree": "cpu",
+    "random_forest": "cpu",
+    "gradient_boosting": "cpu",
+    "adaboost": "cpu",
+    "extra_trees": "cpu",
+    "xgboost": "cpu"
+  }
+}

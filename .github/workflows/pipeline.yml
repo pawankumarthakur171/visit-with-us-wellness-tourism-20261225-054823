@@ -1,0 +1,225 @@
+name: Visit with Us - Wellness MLOps CI/CD
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'deployment/best_model.joblib'
+      - 'deployment/model_metadata.json'
+      - 'deployment/release_metrics.json'
+      - 'deployment/training_evidence/**'
+  workflow_dispatch:
+    inputs:
+      force_retrain:
+        description: "Train a new model even if the validated fingerprint matches"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: wellness-main
+  cancel-in-progress: false
+env:
+  WELLNESS_EPOCH_LOG_INTERVAL: '1'
+  WELLNESS_CV_VERBOSE: '10'
+  WELLNESS_TREE_VERBOSE: '2'
+  WELLNESS_GPU_ALLOWED: '0'
+  WELLNESS_CPU_JOBS: '2'
+  MPLBACKEND: 'Agg'
+  PYTHONUNBUFFERED: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  MLFLOW_DISABLE_AGENT_HINT: '1'
+jobs:
+  register-dataset:
+    name: Register Dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Validate data schema and provenance
+        run: python -m model_building.data_register
+      - uses: actions/upload-artifact@v4
+        with:
+          name: registered-data
+          path: |
+            data/tourism.csv
+            reports/registration.json
+          retention-days: 14
+  data-preparation:
+    name: Data Preparation
+    needs: register-dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: registered-data
+          path: .
+      - name: Prepare independent partitions and diagnostics
+        run: |
+          python -m model_building.prep
+          python -m model_building.export_splits
+          python -m model_building.analysis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prepared-splits
+          path: |
+            artifacts/*.csv
+            reports/
+          retention-days: 14
+  model-training:
+    name: Model Training
+    needs: data-preparation
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-splits
+          path: .
+      - name: Reuse or train, calibrate, evaluate and explain
+        env:
+          WELLNESS_FORCE_RETRAIN: ${{ inputs.force_retrain && '1' || '0' }}
+        run: |
+          python -m model_building.train
+          python -m model_building.monitor
+          python -m model_building.explain
+      - name: Archive tracking metadata, artifacts and reports even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: experiment-evidence
+          path: |
+            artifacts/tracking/
+            reports/
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Pass candidate to independent validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-release
+          path: |
+            deployment/best_model.joblib
+            deployment/model_metadata.json
+            deployment/training_evidence/
+          retention-days: 30
+  mlflow-validation:
+    name: MLflow Tracking and Registry
+    needs: model-training
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: experiment-evidence
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-release
+          path: deployment
+      - name: Verify tracked run, registry alias and model metrics
+        run: python -m model_building.verify_tracking
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-verification
+          path: reports/mlflow_verification.json
+          if-no-files-found: error
+  model-testing:
+    name: Model Evaluation and UI Tests
+    needs: mlflow-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: prepared-splits
+          path: .
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-release
+          path: deployment
+      - name: Test prediction artifact and frontend
+        run: python -m pytest -vv -s --durations=10 tests
+      - name: Isolated Python 3.12 deployment-only dependency and app test
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          python -m venv .deployment_venv
+          .deployment_venv/bin/python -m pip install --disable-pip-version-check --only-binary=:all: -r deployment/requirements.txt
+          .deployment_venv/bin/python -m pip check
+          .deployment_venv/bin/python -u deployment/preflight.py 2>&1 | tee reports/deployment_preflight.log
+          test ${PIPESTATUS[0]} -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deployment-test-evidence
+          path: reports/deployment_preflight.log
+          if-no-files-found: warn
+  publish-model:
+    name: Publish Validated Model
+    needs: model-testing
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-release
+          path: deployment
+      - name: Reject stale source revisions and verify release checksum
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "Newer source commit exists; refusing stale publication"; exit 1; }
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("deployment")
+          meta=json.loads((p/"model_metadata.json").read_text())
+          assert meta["gate_passed"] and meta["training_commit"] == __import__("os").environ["GITHUB_SHA"]
+          assert hashlib.sha256((p/"best_model.joblib").read_bytes()).hexdigest()==meta["model_sha256"]
+          print("Validated candidate from expected revision")
+          PY
+      - name: Commit validated model to main (no recursive workflow)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployment/best_model.joblib deployment/model_metadata.json deployment/training_evidence
+          if git diff --cached --quiet; then
+            echo "Release unchanged"
+          else
+            git commit -m "Publish validated model [skip ci]"
+            git push origin HEAD:main
+          fi
